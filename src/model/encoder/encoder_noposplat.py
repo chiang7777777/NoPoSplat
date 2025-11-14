@@ -219,6 +219,16 @@ class EncoderNoPoSplat(Encoder[EncoderNoPoSplatCfg]):
             visualization_dump['opacities'] = rearrange(
                 gaussians.opacities, "b v (h w) srf s -> b v h w srf s", h=h, w=w
             )
+            # Save per-view data for branch-separated PLY export
+            visualization_dump["scales_per_view"] = rearrange(
+                gaussians.scales, "b v r srf spp xyz -> b v (r srf spp) xyz"
+            )
+            visualization_dump["rotations_per_view"] = rearrange(
+                gaussians.rotations, "b v r srf spp xyzw -> b v (r srf spp) xyzw"
+            )
+            visualization_dump["harmonics_per_view"] = rearrange(
+                gaussians.harmonics, "b v r srf spp c d_sh -> b v (r srf spp) c d_sh"
+            )
 
         return Gaussians(
             rearrange(

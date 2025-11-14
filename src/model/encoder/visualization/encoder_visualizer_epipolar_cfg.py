@@ -8,3 +8,4 @@ class EncoderVisualizerEpipolarCfg:
     num_samples: int
     min_resolution: int
     export_ply: bool
+    export_ply_per_branch: bool = False  # Export separate PLY files for each branch

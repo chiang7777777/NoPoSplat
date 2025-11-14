@@ -25,6 +25,7 @@ visualizer:
   num_samples: 8
   min_resolution: 256
   export_ply: false
+  export_ply_per_branch: false  # Set to true to export separate PLY files for each branch/view
 
 apply_bounds_shim: true
 

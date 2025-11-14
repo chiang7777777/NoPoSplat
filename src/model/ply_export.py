@@ -72,3 +72,60 @@ def export_ply(
     elements[:] = list(map(tuple, attributes))
     path.parent.mkdir(exist_ok=True, parents=True)
     PlyData([PlyElement.describe(elements, "vertex")]).write(path)
+
+
+def export_ply_per_branch(
+    means: Float[Tensor, "view ... 3"],
+    scales: Float[Tensor, "view ... 3"],
+    rotations: Float[Tensor, "view ... 4"],
+    harmonics: Float[Tensor, "view ... 3 d_sh"],
+    opacities: Float[Tensor, "view ..."],
+    base_path: Path,
+    shift_and_scale: bool = False,
+    save_sh_dc_only: bool = True,
+):
+    """
+    Export Gaussians from each branch/view to separate PLY files.
+
+    Args:
+        means: Gaussian means with shape (num_views, ..., 3)
+        scales: Gaussian scales with shape (num_views, ..., 3)
+        rotations: Gaussian rotations with shape (num_views, ..., 4)
+        harmonics: Spherical harmonics with shape (num_views, ..., 3, d_sh)
+        opacities: Gaussian opacities with shape (num_views, ...)
+        base_path: Base path for output files (e.g., "output/gaussians/scene.ply")
+                   Will be saved as "output/gaussians/scene_branch0.ply", etc.
+        shift_and_scale: Whether to normalize the scene
+        save_sh_dc_only: Whether to save only the DC component of SH
+    """
+    num_views = means.shape[0]
+
+    # Create branch-specific paths
+    base_dir = base_path.parent
+    base_name = base_path.stem
+    suffix = base_path.suffix
+
+    for view_idx in range(num_views):
+        # Flatten all dimensions except the last one (xyz, quaternion, etc.)
+        view_means = rearrange(means[view_idx], "... xyz -> (...) xyz")
+        view_scales = rearrange(scales[view_idx], "... xyz -> (...) xyz")
+        view_rotations = rearrange(rotations[view_idx], "... xyzw -> (...) xyzw")
+        view_harmonics = rearrange(harmonics[view_idx], "... c d_sh -> (...) c d_sh")
+        view_opacities = rearrange(opacities[view_idx], "... -> (...)")
+
+        # Generate path for this branch
+        branch_path = base_dir / f"{base_name}_branch{view_idx}{suffix}"
+
+        # Export using the original export_ply function
+        export_ply(
+            view_means,
+            view_scales,
+            view_rotations,
+            view_harmonics,
+            view_opacities,
+            branch_path,
+            shift_and_scale=shift_and_scale,
+            save_sh_dc_only=save_sh_dc_only,
+        )
+
+        print(f"Exported branch {view_idx} to {branch_path}")

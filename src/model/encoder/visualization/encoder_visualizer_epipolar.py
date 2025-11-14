@@ -17,7 +17,7 @@ from ....visualization.colors import get_distinct_color
 from ....visualization.drawing.lines import draw_lines
 from ....visualization.drawing.points import draw_points
 from ....visualization.layout import add_border, hcat, vcat
-from ...ply_export import export_ply
+from ...ply_export import export_ply, export_ply_per_branch
 from .encoder_visualizer import EncoderVisualizer
 from .encoder_visualizer_epipolar_cfg import EncoderVisualizerEpipolarCfg
 
@@ -91,6 +91,29 @@ class EncoderVisualizerEpipolar(
                 visualization_dump["rotations"][0],
                 result.harmonics[0],
                 result.opacities[0],
+                ply_path,
+            )
+
+        # Export per-branch PLY files if enabled
+        if self.cfg.export_ply_per_branch and wandb.run is not None:
+            name = wandb.run._name.split(" ")[0]
+            ply_path = Path(f"outputs/gaussians/{name}/{global_step:0>6}_per_branch.ply")
+
+            # Get per-view Gaussians from visualization_dump
+            # These are preserved with the view dimension before concatenation
+            means_per_view = rearrange(
+                visualization_dump["means"][0], "v h w g xyz -> v (h w g) xyz"
+            )
+            opacities_per_view = rearrange(
+                visualization_dump["opacities"][0], "v h w srf s -> v (h w srf s)"
+            )
+
+            export_ply_per_branch(
+                means_per_view,  # Shape: (v, num_gaussians, 3)
+                visualization_dump["scales_per_view"][0],  # Shape: (v, num_gaussians, 3)
+                visualization_dump["rotations_per_view"][0],  # Shape: (v, num_gaussians, 4)
+                visualization_dump["harmonics_per_view"][0],  # Shape: (v, num_gaussians, 3, d_sh)
+                opacities_per_view,  # Shape: (v, num_gaussians)
                 ply_path,
             )
 
